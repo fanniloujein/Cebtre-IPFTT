@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+  Design tokens — identité "centre de formation" :
+  JAUNE en couleur principale (énergie, apprentissage, action)
+  + BLEU en couleur secondaire (sérieux, confiance, institution).
+  Neutres légèrement bleutés pour les surfaces — look moderne, propre.
+*/
+
+:root {
+  --radius: 0.75rem;
+
+  --background: #f8f9fc;
+  --foreground: #131a2b;
+
+  --card: #ffffff;
+  --card-foreground: #131a2b;
+
+  --popover: #ffffff;
+  --popover-foreground: #131a2b;
+
+  /* Jaune — couleur principale : boutons, CTA, éléments actifs */
+  --primary: #f5b400;
+  --primary-foreground: #1a1500;
+
+  /* Bleu — couleur secondaire de marque : boutons secondaires, liens, mise en avant */
+  --secondary: #eaf1fc;
+  --secondary-foreground: #0f3d91;
+
+  --muted: #eef1f8;
+  --muted-foreground: #5b6478;
+
+  /* Accent — bleu plus clair pour surlignages, badges, liens */
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+
+  --success: #1a9c6b;
+  --warning: #d97706;
+  --destructive: #dc3d3d;
+  --destructive-foreground: #ffffff;
+
+  --border: #e3e7f0;
+  --input: #e3e7f0;
+  --ring: #f5b400;
+
+  /* Tokens dédiés au design "école" (sidebar bleu marine, logo jaune, etc.) */
+  --brand-navy: #0b2a5e;
+  --brand-navy-foreground: #ffffff;
+  --brand-navy-muted: #16397a;
+  --brand-yellow: #f5b400;
+  --brand-yellow-foreground: #1a1500;
+}
+
+.dark {
+  --background: #0c1220;
+  --foreground: #e9ecf4;
+
+  --card: #10182b;
+  --card-foreground: #e9ecf4;
+
+  --popover: #10182b;
+  --popover-foreground: #e9ecf4;
+
+  --primary: #f7c331;
+  --primary-foreground: #1a1500;
+
+  --secondary: #18274a;
+  --secondary-foreground: #cfe0ff;
+
+  --muted: #16213a;
+  --muted-foreground: #94a0bd;
+
+  --accent: #5b8def;
+  --accent-foreground: #0b1220;
+
+  --success: #34b57e;
+  --warning: #f2c94c;
+  --destructive: #e35c53;
+  --destructive-foreground: #10182b;
+
+  --border: #223258;
+  --input: #223258;
+  --ring: #f7c331;
+
+  --brand-navy: #0a1c3d;
+  --brand-navy-foreground: #ffffff;
+  --brand-navy-muted: #142c58;
+  --brand-yellow: #f7c331;
+  --brand-yellow-foreground: #1a1500;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-foreground: var(--brand-navy-foreground);
+  --color-brand-navy-muted: var(--brand-navy-muted);
+  --color-brand-yellow: var(--brand-yellow);
+  --color-brand-yellow-foreground: var(--brand-yellow-foreground);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}

@@ -1,0 +1,462 @@
+// ============================================================
+// Schéma Prisma — Training Center ERP
+// Reflète 1:1 les entités déjà modélisées côté Frontend (Mock Data).
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------
+// Rôles & comptes
+// ------------------------------------------------------------
+
+enum RoleName {
+  ADMIN
+  DIRECTOR
+  SECRETARY
+  ACCOUNTANT
+  TEACHER
+  STUDENT
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+  ARCHIVED
+}
+
+/// Compte de connexion (JWT). Un User peut être lié à un Teacher
+/// et/ou un Student selon son rôle (un compte "TEACHER" pointe vers Teacher).
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         RoleName
+  status       AccountStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+  teacherId String?  @unique
+  student   Student? @relation(fields: [studentId], references: [id])
+  studentId String?  @unique
+
+  notifications Notification[]
+
+  @@map("users")
+}
+
+// ------------------------------------------------------------
+// Pédagogie
+// ------------------------------------------------------------
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+model Student {
+  id             String        @id @default(cuid())
+  photoUrl       String?
+  firstName      String
+  lastName       String
+  gender         Gender
+  birthDate      DateTime
+  address        String
+  phone          String
+  email          String        @unique
+  cin            String        @unique
+  level          String
+  specialty      String
+  enrollmentDate DateTime      @default(now())
+  status         AccountStatus @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  group   Group  @relation(fields: [groupId], references: [id])
+  groupId String
+
+  user            User?
+  documents       Document[]
+  historyEntries  StudentHistoryEntry[]
+  payments        Payment[]
+  enrollments     Enrollment[]
+  attendanceRecords AttendanceRecord[]
+  examGrades      ExamGrade[]
+  certificates    Certificate[]
+
+  @@map("students")
+}
+
+model StudentHistoryEntry {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  label       String
+  description String
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+
+  @@map("student_history_entries")
+}
+
+enum ContractType {
+  CDI
+  CDD
+  VACATAIRE
+}
+
+model Teacher {
+  id           String        @id @default(cuid())
+  photoUrl     String?
+  firstName    String
+  lastName     String
+  email        String        @unique
+  phone        String
+  specialty    String
+  availability String[]
+  salary       Decimal       @db.Decimal(10, 3)
+  contractType ContractType
+  hireDate     DateTime      @default(now())
+  status       AccountStatus @default(ACTIVE)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user      User?
+  modules   CourseModule[]
+  sessions  ScheduleSession[]
+  documents Document[]
+
+  @@map("teachers")
+}
+
+model Group {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  level      String
+  specialty  String
+  schoolYear String
+  capacity   Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  students    Student[]
+  modules     CourseModule[]
+  sessions    ScheduleSession[]
+  enrollments Enrollment[]
+  exams       Exam[]
+  certificates Certificate[]
+
+  @@map("groups")
+}
+
+model CourseModule {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  hoursVolume Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher   Teacher @relation(fields: [teacherId], references: [id])
+  teacherId String
+  group     Group   @relation(fields: [groupId], references: [id])
+  groupId   String
+
+  sessions ScheduleSession[]
+  exams    Exam[]
+
+  @@map("course_modules")
+}
+
+model Room {
+  id           String             @id @default(cuid())
+  name         String             @unique
+  capacity     Int
+  equipment    String[]
+  availability RoomAvailability   @default(AVAILABLE)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  sessions ScheduleSession[]
+
+  @@map("rooms")
+}
+
+enum RoomAvailability {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum WeekDay {
+  LUNDI
+  MARDI
+  MERCREDI
+  JEUDI
+  VENDREDI
+  SAMEDI
+}
+
+/// Une séance récurrente de l'emploi du temps (jour + créneau fixe par semaine).
+model ScheduleSession {
+  id          String  @id @default(cuid())
+  day         WeekDay
+  startTime   String // "08:30"
+  endTime     String // "10:30"
+  hasConflict Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  module   CourseModule @relation(fields: [moduleId], references: [id])
+  moduleId String
+  teacher  Teacher      @relation(fields: [teacherId], references: [id])
+  teacherId String
+  group    Group        @relation(fields: [groupId], references: [id])
+  groupId  String
+  room     Room         @relation(fields: [roomId], references: [id])
+  roomId   String
+
+  attendanceRecords AttendanceRecord[]
+
+  @@map("schedule_sessions")
+}
+
+// ------------------------------------------------------------
+// Présences
+// ------------------------------------------------------------
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  JUSTIFIED
+}
+
+model AttendanceRecord {
+  id     String            @id @default(cuid())
+  date   DateTime
+  status AttendanceStatus
+  note   String?
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+
+  session   ScheduleSession? @relation(fields: [sessionId], references: [id])
+  sessionId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, sessionId, date])
+  @@map("attendance_records")
+}
+
+// ------------------------------------------------------------
+// Finance
+// ------------------------------------------------------------
+
+model Payment {
+  id          String   @id @default(cuid())
+  totalAmount Decimal  @db.Decimal(10, 3)
+  discount    Decimal  @default(0) @db.Decimal(10, 3)
+  dueDate     DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+
+  installments PaymentInstallment[]
+
+  @@map("payments")
+}
+
+enum PaymentMethod {
+  ESPECES
+  CHEQUE
+  VIREMENT
+  CARTE
+}
+
+model PaymentInstallment {
+  id            String        @id @default(cuid())
+  amount        Decimal       @db.Decimal(10, 3)
+  date          DateTime      @default(now())
+  method        PaymentMethod
+  receiptNumber String        @unique
+
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String
+
+  @@map("payment_installments")
+}
+
+enum EnrollmentStatus {
+  CONFIRMED
+  PENDING
+  CANCELLED
+}
+
+model Enrollment {
+  id             String           @id @default(cuid())
+  schoolYear     String
+  enrollmentDate DateTime         @default(now())
+  status         EnrollmentStatus @default(PENDING)
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+  group     Group   @relation(fields: [groupId], references: [id])
+  groupId   String
+
+  @@map("enrollments")
+}
+
+// ------------------------------------------------------------
+// Évaluation
+// ------------------------------------------------------------
+
+enum ExamType {
+  CONTROLE_CONTINU
+  EXAMEN_FINAL
+  RATTRAPAGE
+}
+
+model Exam {
+  id       String   @id @default(cuid())
+  name     String
+  date     DateTime
+  type     ExamType
+  maxScore Decimal  @db.Decimal(5, 2)
+
+  module   CourseModule @relation(fields: [moduleId], references: [id])
+  moduleId String
+  group    Group        @relation(fields: [groupId], references: [id])
+  groupId  String
+
+  grades ExamGrade[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("exams")
+}
+
+model ExamGrade {
+  id    String  @id @default(cuid())
+  score Decimal? @db.Decimal(5, 2)
+
+  exam      Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  examId    String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+
+  @@unique([examId, studentId])
+  @@map("exam_grades")
+}
+
+enum CertificateType {
+  ATTESTATION_SCOLARITE
+  ATTESTATION_REUSSITE
+  CERTIFICAT_FIN_FORMATION
+}
+
+enum CertificateStatus {
+  ISSUED
+  DRAFT
+}
+
+model Certificate {
+  id        String            @id @default(cuid())
+  type      CertificateType
+  status    CertificateStatus @default(DRAFT)
+  issueDate DateTime          @default(now())
+  fileUrl   String?
+
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String
+  group     Group   @relation(fields: [groupId], references: [id])
+  groupId   String
+
+  @@map("certificates")
+}
+
+// ------------------------------------------------------------
+// Documents & notifications transverses
+// ------------------------------------------------------------
+
+enum DocumentType {
+  CIN
+  DIPLOMA
+  PHOTO
+  CONTRACT
+  OTHER
+}
+
+/// Document rattaché soit à un Student, soit à un Teacher (l'un des deux est renseigné).
+model Document {
+  id        String       @id @default(cuid())
+  name      String
+  type      DocumentType
+  fileUrl   String
+  sizeKb    Int
+  uploadedAt DateTime    @default(now())
+
+  student   Student? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId String?
+  teacher   Teacher? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId String?
+
+  @@map("documents")
+}
+
+enum NotificationType {
+  PAYMENT
+  ATTENDANCE
+  SYSTEM
+  ENROLLMENT
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  title       String
+  description String
+  type        NotificationType
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  recipient   User?   @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  recipientId String?
+
+  @@map("notifications")
+}
+
+// ------------------------------------------------------------
+// Paramètres du centre
+// ------------------------------------------------------------
+
+/// Ligne unique (singleton) contenant les informations du centre.
+model CenterSettings {
+  id          String   @id @default(cuid())
+  name        String
+  logoUrl     String?
+  address     String
+  phone       String
+  email       String
+  primaryColor   String @default("#2A3EB1")
+  accentColor    String @default("#C8922F")
+  currentSchoolYear String
+  updatedAt   DateTime @updatedAt
+
+  @@map("center_settings")
+}
